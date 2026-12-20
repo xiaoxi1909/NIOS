@@ -1,7 +1,7 @@
 /**
  * D0 · 符合性验收记分卡（conformance）
  *
- * 对照 docs/CONSTITUTION.md 与 docs/DESIGN.md §3 的六条验收逐条判定：
+ * 对照 docs/CONSTITUTION.md 与 docs/DESIGN.md §6 的七条验收逐条判定：
  *   通过 pass / 部分 partial / 未支持 none。
  * 每条给出证据（代码位置或行为探测），不打分、不加权——只记事实。
  * 用法：node test/conformance.mjs   （输出基线记分，随 D1–D3 提升）
@@ -99,6 +99,14 @@ console.log('== conformance · NIOS 现状基线 ==\n')
       : '存在非显式触发的产出路径')
 }
 
+// C7 开书前漏斗端到端：五阶段各有产出物与停止规则，模糊脑洞可走到就绪灯
+{
+  const hasFunnel = /机制卡|压力测试|就绪灯|五问/.test(all)
+  judge('C7', '开书前漏斗（对标→脑洞→金手指→结构→开局，端到端可达就绪灯）',
+    hasFunnel ? 'partial' : 'none',
+    hasFunnel ? '漏斗要素已有雏形，端到端用例待 D2a/D2b' : '漏斗未建（D2a/D2b 落地后以「模糊脑洞→就绪灯」端到端用例验收）')
+}
+
 const count = (v) => results.filter((r) => r.verdict === v).length
 console.log(`\n记分：通过 ${count('pass')} · 部分 ${count('partial')} · 未支持 ${count('none')}`)
-console.log('（目标见 docs/ROADMAP.md：D3 出口 ≥ 通过 3 / 部分 3；D5 出口 ≥ 通过 5 / 部分 1）')
+console.log('（目标见 docs/ROADMAP.md：D3 出口 ≥ 通过 3 / 部分 3；D5 出口 ≥ 通过 5 / 部分 2）')
