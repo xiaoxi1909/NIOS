@@ -1,0 +1,8 @@
+# NIOS 组合包配置层：把长篇网文创作插件插入 profile。
+# 用户可在自己 profile 的 cordis.patch.yml 里按 id 覆盖本行的 config（整值替换）。
+
+- insert:
+    - id: nios
+      name: dsh-plugin-nios
+      config:
+        rootDir: novels
