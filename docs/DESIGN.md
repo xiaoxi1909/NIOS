@@ -61,7 +61,7 @@ brief（任务包：该兑现的期待·三章没动点名·上章欠账·可用
 新状态折叠 → 新 brief ……
 ```
 
-四动作：**任务包**（Brief）、**期待台账**（Expect，heat 手填 1–5）、**按需登记设定**（plan→fact，经确认）、**每章结账**（结账单模型）。
+四动作：**任务包**（Brief）、**期待台账**（Expect，heat 手填 1–5）、**按需登记设定**（plan→fact，经确认）、**每章结账**（结账单模型）。结账单/审查附**五层重复检测**（R1 文本 / R2 场景 / R3 事件 / R4 机制 / R5 情绪——重点盯 R4：「低估→展示→震惊」连用三次这种机制层重复）；只拦「无新信息的机械重复」，核心兑现循环与有意仪式不拦。
 
 **流水线降级说明**：「大纲→细纲→正文→润色」只是产出草稿候选的姿势之一；大纲只剩三层（合同 / 卷末变化 / 任务包），`novel_outline` 的一次性全书细纲模式删除；`novel_create` 不再询问目标章数与单章字数（终局思维不入 API）。
 
@@ -109,8 +109,9 @@ Brief{ chapter, task, promise, payoff, mustHandle[], forbidden[],
 
 Draft{ id, book, chapter, text, rev, at }                           // 候选队列，不覆盖正文
 
-Asset{ id, kind:'机制卡'|'金手指卡'|'开局方案'|'合同草稿', title,
-  mechanism, need, risk, variant, source, state:'candidate'|'accepted' }  // Possibility/Plan 层
+Asset{ id, kind, title, mechanism, need, risk, variant, source, state,
+  requires[], provides[], excludes[], effects[],                    // 组合判定：满足/未知/冲突
+  usageHistory[], feedback[] }                                      // 四层模型 L1素材→L2结构化→L3机制→L4方法
 ```
 
 知识链：`Research →(提炼)→ Asset →(实例化)→ Possibility →(作者选择)→ Plan →(正文实现+确认)→ Canon`。**只有 confirm 能升格**；Asset 永不自动成为作品事实。`history` 记一切变更（影响分析的原料）。
@@ -144,5 +145,5 @@ Asset{ id, kind:'机制卡'|'金手指卡'|'开局方案'|'合同草稿', title,
 - **语义层是最大欠账**：从正文提取事件可能漏、可能错——所以提案必须「原文摘录 + 提取结果」并排、一键改；brief 亮依据让漏提显形；crosscheck/continuity 是安全网。confirm 是闸门不是装饰；
 - **续航未实证**：一切「百万字」承诺在 30 章实验通过前不写进 README；
 - NovelOS 代码移植需核对许可与署名；两套存储并存期以文件为导出真源；
-- 拆书工作台的质量取决于 K01–K11 拆书结构的代码化程度（D2a 前置阅读）；
+- 拆书工作台与资产中心**原型已验证**（M1.2/M1.1 交互原型即规格说明书，含证据绑定/待审核流/组合三态判定），DSH 原生化与 AI 语义提取未做（D2a）；
 - 交互粒度（结账单是否过重、漏斗是否太碎）需真人观察。
