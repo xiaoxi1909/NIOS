@@ -202,6 +202,18 @@ src/
 - 所有可调参数都是配置字段，配置错误在插件加载时响亮失败。
 - 注册皆为副作用，插件卸载自动清理。
 
+## 开发文档
+
+产品与工程的正式规范在 [`docs/`](./docs/)，与本 README 冲突时以 docs 为准：
+
+- [`docs/DESIGN.md`](./docs/DESIGN.md) — 开发文档 v1.0（定位/北极星/四步窄路/六个动作/架构/数据结构/接口/验收）
+- [`docs/CONSTITUTION.md`](./docs/CONSTITUTION.md) — 设计宪法：七条铁律 + 不做清单 + PR 自检三问
+- [`docs/ROADMAP.md`](./docs/ROADMAP.md) — 里程碑 D0–D5 与出口验收（当前进度）
+- [`docs/REVIEW.md`](./docs/REVIEW.md) — 四层复盘：铁律 / 证伪 / 悬空欠账
+- [`docs/ADR-001.md`](./docs/ADR-001.md) · [`ADR-002`](./docs/ADR-002.md) · [`ADR-003`](./docs/ADR-003.md) — 架构决策记录
+
+验收命令：`npm run acceptance`（typecheck + 42 单测 + 宿主冒烟 + 符合性记分卡）。
+
 ## License
 
 MIT
