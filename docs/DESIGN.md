@@ -100,7 +100,11 @@ Contract{ rev, logline, promise, immediate, desire, flaw,
   volume:{change, checkpoints[], endgame}, unknowns[], risks[], kill[] }
 
 Event{ chapter, scene, participants[], pre:Pre[], action, result,
-  delta:Delta[], consequences[], irreversible }
+  delta:Delta[], consequences[], irreversible,
+  性质:'Constraint'|'Setting'|'Fact'|'Event'|'Plan'|'Hypothesis'|'Candidate'|'Blank'|'Belief'|'Rumor',
+  成立:'草案'|'已确认'|'已入文'|'已失效',  公开:'作者/读者/主角/部分人物/公开',  权限:'AI建议'|'AI草案'|'作者确认'|'锁定' }
+  // 知识四维（M1.4 遗产）：性质×成立×公开×权限不可压成单一状态字段。
+  // Belief/Rumor/Blank 支撑信息差与悬念（谁骗谁、谁知道什么、刻意留白）；公开维度即认知隔离。
 
 Expect{ who, text, closed, heat:1-5, state, born, last }            // STALE=3 点名
 
