@@ -118,7 +118,7 @@ Asset{ id, kind, title, mechanism, need, risk, variant, source, state,
   usageHistory[], feedback[] }                                      // 四层模型 L1素材→L2结构化→L3机制→L4方法
 ```
 
-知识链：`Research →(提炼)→ Asset →(实例化)→ Possibility →(作者选择)→ Plan →(正文实现+确认)→ Canon`。**只有 confirm 能升格**；Asset 永不自动成为作品事实。`history` 记一切变更（影响分析的原料）。
+知识链：`Research →(提炼)→ Asset →(实例化)→ Possibility →(作者选择)→ Plan →(正文实现+确认)→ Canon`。**只有 confirm 能升格**；Asset 永不自动成为作品事实。拒绝 ≠ 删除（留痕/隐藏/冻结升级；五级范围见 ADR-002）。`history` 记一切变更（影响分析的原料）。
 
 ## 5. 工具与命令（对外接口定稿）
 
