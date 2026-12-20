@@ -207,10 +207,11 @@ src/
 产品与工程的正式规范在 [`docs/`](./docs/)，与本 README 冲突时以 docs 为准：
 
 - [`docs/DESIGN.md`](./docs/DESIGN.md) — 开发文档 v1.1（定位/北极星/两半区：开书前漏斗 × 连载循环/六对象内核/架构/数据结构/接口/验收）
+- [`docs/POSITIONING.md`](./docs/POSITIONING.md) — 定位与差异：它是什么、与同类 AI 网文软件的区别、优势与诚实边界
 - [`docs/CONSTITUTION.md`](./docs/CONSTITUTION.md) — 设计宪法：七条铁律 + 不做清单 + PR 自检三问
 - [`docs/ROADMAP.md`](./docs/ROADMAP.md) — 里程碑 D0–D5 与出口验收（当前进度）
 - [`docs/REVIEW.md`](./docs/REVIEW.md) — 四层复盘：铁律 / 证伪 / 悬空欠账
-- [`docs/ADR-001.md`](./docs/ADR-001.md) · [`ADR-002`](./docs/ADR-002.md) · [`ADR-003`](./docs/ADR-003.md) — 架构决策记录
+- [`docs/ADR-001.md`](./docs/ADR-001.md) · [`ADR-002`](./docs/ADR-002.md) · [`ADR-003`](./docs/ADR-003.md) · [`ADR-004`](./docs/ADR-004.md) — 架构决策记录（最小可写设定 / 判断权三权分立 / 事件账本唯一真值 / 宿主形态：DSH 插件优先+无头内核）
 
 验收命令：`npm run acceptance`（typecheck + 42 单测 + 宿主冒烟 + 符合性记分卡）。
 
