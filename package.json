@@ -20,9 +20,10 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:engine": "npm run build && node test/run-engine-tests.mjs",
     "test:host": "npm run build && node test/host-test.mjs",
     "test:conformance": "npm run build && node test/conformance.mjs",
-    "acceptance": "npm run typecheck && npm run test && npm run test:host && npm run test:conformance"
+    "acceptance": "npm run typecheck && npm run test && npm run test:engine && npm run test:host && npm run test:conformance"
   },
   "engines": {
     "dsh": ">=0.3.0-rc.4"

@@ -66,13 +66,14 @@ src/client/ 49 组件 + entry.js + client.js（518KB 编译产物）+ desk.html 
 3. sim 记仇/Reaction 与 Expect 台账接口对齐；
 4. `novel_trial_return` 回传单机制升格进 DESIGN（Draft 试写模式的模型侧出口）；
 5. 北极星口径互证：`docs/减法与北极星.md` = 我的 §0（30 分钟任务 + 确认 ≥ 2），外加**「模型搬运次数」= 剪贴板体操指标**——采纳为第三附带计数；
-6. NIOS 现有 src/pipeline.ts 自研实现让位：**以 alpha68 引擎为准替换**（十章实验验证过），NIOS 干净工程壳（dsh 0.3.0-rc.4 + bundle + 42 单测）保留为壳。
+6. NIOS 现有 src/pipeline.ts 自研实现让位：**以 alpha68 引擎为准替换**（十章实验验证过），NIOS 干净工程壳（dsh 0.3.0-rc.4 + bundle + 42 单测）保留为壳；
+7. **整合前提再更正（R1-1 实查）**：NIOS D0 代码实为**旧九件流水线**（novel_create/character/setting/outline/plan_chapter/write_chapter/revise/review/status，JSON+Markdown 存储），六对象工具面（novel_contract/event/propose/confirm）**只存在于设计文档、尚未实现**——此前把「设计目标」误说成「已实现」。这反而使整合干净：库里没有第二套账本逻辑在竞争，R1-2 按六对象新建工具面即唯一真值。conformance 记分（通过2·部分2·未支持3）如实反映的正是这个差距。
 
 ## 9. R1 计划（基座入仓，按批验收）
 
-| 批 | 内容 | 出口 |
-|---|---|---|
-| R1-1 引擎 | story/ledger/sim/pipeline/store/story-tool + engine-e2e/sim/ledger/pipeline/story 测试 | engine-e2e 三章闭环绿 + confirm 拒收（=D1 出口） |
-| R1-2 宿主桥 | index/bridge/serial/configure/bindings/modes.patch.yml + host-test/registry-test/skills-test | 假宿主冒烟绿；真机 dsh CLI 待 |
-| R1-3 技能与薄面板 | skills/ 8 件 + Studio/Review/Adopt/Versions 语义薄面板 | conformance C1/C2/C7 记分升级 |
-| 砍 | 45 面板全集、desk.html/web.mjs 独立服务 | 留档 `_novelos/` 参考 |
+| 批 | 内容 | 出口 | 状态 |
+|---|---|---|---|
+| R1-1 引擎 | story/ledger/sim/pipeline/store/story-tool + engine-e2e/sim/ledger/pipeline/story 测试 | engine-e2e 三章闭环绿 + confirm 拒收（=D1 出口） | ✅ **已完成（2026-12-21）**：`src/engine/` 15 件（含 draft/fork-store/crosscheck/identity/continuity/actor/core/context/chapter 依赖链）+ `test/engine/` 原样 8 件；验收链新增 `npm run test:engine`（6 件 manifest 全绿 = story/ledger/sim/pipeline/story-tool/engine-e2e）；**挂账 2 件（draft/library）见 R1-2 入口** |
+| R1-2 宿主桥 | index/bridge/serial/configure/bindings/modes.patch.yml + host-test/registry-test/skills-test | 假宿主冒烟绿；真机 dsh CLI 待 | **入口条件（防遗忘）**：①接入挂账测试 draft.test.mjs/library.test.mjs ②bridge/serial 砍薄重写（cast/decision/space/returns 面板路由按 §5 裁决不带入）③工具面重接引擎（六对象），旧九件流水线（novel_create/…/status）退役 ④demo JSON store 下线 |
+| R1-3 技能与薄面板 | skills/ 8 件 + Studio/Review/Adopt/Versions 语义薄面板 | conformance C1/C2/C7 记分升级 | ⬜ |
+| 砍 | 45 面板全集、desk.html/web.mjs 独立服务 | 留档 `_novelos/` 参考 | ⬜ |
