@@ -6,7 +6,7 @@
  *   node test/host-test.mjs <dsh-cli>    真实 DSH 宿主装载（需本机 DSH CLI）
  *
  * 判据：
- *   1. apply() 注册恰好 11 个 novel_* 工具与 2 个 /novel-* 命令，一个不多一个不少；
+ *   1. apply() 注册恰好 15 个 novel_* 工具与 2 个 /novel-* 命令，一个不多一个不少；
  *   2. 每个工具具备 parameters / output.schema / execute；
  *   3. 无模型冒烟：create → contract.save → confirm 入账（含跳章拒收）→ draft 存稿 → 读面；
  *   4. 命令可调用并返回 CommandResult{kind,text}。
@@ -17,8 +17,9 @@ import { execEnv, loadPlugin } from './helpers.mjs'
 
 const EXPECTED_TOOLS = [
   'novel_research', 'novel_validate', 'novel_opening', 'novel_search_assets',
+  'novel_stress', 'novel_open',
   'novel_create', 'novel_story', 'novel_draft', 'novel_confirm', 'novel_propose',
-  'novel_book_facts', 'novel_context',
+  'novel_book_facts', 'novel_context', 'novel_asset', 'novel_check',
 ]
 const EXPECTED_COMMANDS = ['novel-status', 'novel-settle']
 
@@ -34,7 +35,7 @@ try {
   // 1. 注册面
   const toolNames = plugin.tools.map((t) => t.name)
   const commandNames = plugin.commands.map((c) => c.name)
-  ok(`工具注册 11 个（${toolNames.join(', ')}）`,
+  ok(`工具注册 15 个（${toolNames.join(', ')}）`,
     JSON.stringify([...toolNames].sort()) === JSON.stringify([...EXPECTED_TOOLS].sort()),
     `实际：${toolNames.join(', ')}`)
   ok(`命令注册 2 个（${commandNames.join(', ')}）`,
