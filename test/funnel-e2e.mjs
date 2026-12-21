@@ -265,7 +265,19 @@ try {
   const vGood = JSON.parse(await tool('novel_open').execute({ op: 'volume', data: JSON.stringify({ volume: '卷一', change: '沈砚从替人写信变成自己查案', mainAdvance: '查到卖坊经手人', closeThreads: '收『裴掌柜的敌意』线——当面摊牌一次', openThreads: '开『父亲的手稿』暗线', climax: '沈砚×裴掌柜：押上书坊地契 vs 押上档案', hooks: '3 打脸/7 揭秘/12 升级', withhold: '父亲为何卖坊只给一半答案' }) }, execEnv()))
   assert.equal(vGood.ready, true, JSON.stringify(vGood.blockers))
   assert.ok(vGood.teaching.length === 7, '七问带教学')
-  console.log('Funnel e2e OK: 漏斗 + 开局线 + 第一章任务 + 一章循环 + 影响分析 + 四器官 + 线账本/卷纲七问（含反面用例）')
+  // ---------- D7：行动四问（设计原语投影）+ 章末钩子自检 ----------
+  const actBad = JSON.parse(await tool('novel_open').execute({ op: 'action', data: JSON.stringify({ want: '拿到钥匙', options: '', choice: '抢', cost: '', change: '' }) }, execEnv()))
+  assert.equal(actBad.ready, false)
+  assert.ok(actBad.blockers.some((b) => b.item.includes('两条路')) && actBad.blockers.some((b) => b.item.includes('局面变了')) && actBad.antiPatterns.length === 4, JSON.stringify(actBad.blockers))
+  const actGood = JSON.parse(await tool('novel_open').execute({ op: 'action', data: JSON.stringify({ want: '天黑前拿到钥匙', options: '按常规交差 / 借残符冒险', choice: '选残符，代价是被守门人盯上', change: '裴掌柜记住他的字' }) }, execEnv()))
+  assert.equal(actGood.ready, true, JSON.stringify(actGood.blockers))
+  assert.ok(actGood.teaching.length === 4)
+  const hookBad = JSON.parse(await tool('novel_open').execute({ op: 'hook', data: JSON.stringify({ beat: '他推开了门', hookType: '悬念', breakAt: '场戏中间', nextPayoff: '' }) }, execEnv()))
+  assert.equal(hookBad.ready, false)
+  assert.ok(hookBad.blockers.some((b) => b.fix.includes('回应前')) && hookBad.blockers.some((b) => b.why.includes('欠条')), JSON.stringify(hookBad.blockers))
+  const hookGood = JSON.parse(await tool('novel_open').execute({ op: 'hook', data: JSON.stringify({ beat: '一把钥匙从门缝里推了出来', hookType: '悬念', breakAt: '回应前', nextPayoff: '下一章给钥匙是谁推的一半答案' }) }, execEnv()))
+  assert.equal(hookGood.ready, true, JSON.stringify(hookGood.blockers))
+  console.log('Funnel e2e OK: 漏斗 + 开局线 + 一章循环 + 影响分析 + 四器官 + 线账本/卷纲七问 + 行动四问/钩子自检（含反面用例）')
 } finally {
   plugin.dispose()
 }
