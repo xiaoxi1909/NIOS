@@ -118,7 +118,7 @@ Asset{ id, kind, title, mechanism, need, risk, variant, source, state,
   usageHistory[], feedback[] }                                      // 四层模型 L1素材→L2结构化→L3机制→L4方法
 ```
 
-知识链：`Research →(提炼)→ Asset →(实例化)→ Possibility →(作者选择)→ Plan →(正文实现+确认)→ Canon`。**只有 confirm 能升格**；Asset 永不自动成为作品事实。拒绝 ≠ 删除（留痕/隐藏/冻结升级；五级范围见 ADR-002）。`history` 记一切变更（影响分析的原料）。
+知识链：`Research →(提炼)→ Asset →(实例化)→ Possibility →(作者选择)→ Plan →(正文实现+确认)→ Canon`。**只有 confirm 能升格**；Asset 永不自动成为作品事实。拒绝 ≠ 删除（留痕/隐藏/冻结升级；五级范围见 ADR-002）。`history` 记一切变更（影响分析的原料）。**单一真值**：设定确认与事件确认同库同闸门——旧项目的 knowledge 状态机与 story 引擎是两套平行真值（失败机理 3，REVIEW §7），本内核以 `novel_confirm` 为唯一升格口，Canon 事实须有已确认事件或作者显式设定确认背书。
 
 ## 5. 工具与命令（对外接口定稿）
 
