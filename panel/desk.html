@@ -1,0 +1,49 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>墨枢 · 创作工作台</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#203c36;background:#f6f5ef;font:15px/1.8 system-ui}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#153b32;color:white;padding:15px 5%}b{font:bold 24px serif}main{max-width:1180px;margin:auto;padding:3%}nav{display:flex;gap:6px;border-bottom:1px solid #dadcd1;padding-bottom:14px;margin-bottom:20px}button,select,input{border:1px solid #d6dbd0;background:white;color:#214539;padding:9px 14px;border-radius:8px;font:inherit;max-width:100%}button{cursor:pointer}button:hover,.active{background:#dce9df}.go{background:#a64f2a;color:white;border:0}.go:hover{background:#883e1f}section{display:grid;grid-template-columns:225px 1fr;gap:20px}article{background:white;border:1px solid #dfdfd4;border-radius:15px;padding:22px;margin:10px 0;overflow-wrap:anywhere}aside button{width:100%;margin:5px 0;text-align:left}textarea{font:18px/2 serif;color:#263832;width:100%;min-height:42vh;resize:vertical;border:none;outline:none;background:#fff;padding:18px 0}small{color:#a64f2a}summary{cursor:pointer}p{white-space:pre-wrap}#notice{background:#f0e7cf;padding:9px 5%}@media(max-width:760px){section{display:block}}</style>
+<header><b>墨枢　/　NIOS</b><div><select id=books></select> <button id=create>＋ 新建作品</button></div></header>
+<div id=notice></div><main><nav id=tabs></nav><div id=view></div></main>
+<script>
+const $=id=>document.getElementById(id),e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let s={},page=0,id='',dirty=false,doc,epoch=0
+const labels={candidate:'候选',plan:'规划',fact:'正式事实'}
+async function api(op,p={}){let r=await fetch('/api',{method:'POST',headers:{'x-novel':'desk'},body:JSON.stringify({op,book:s.book,...p})}),v=await r.json();if(!r.ok)throw Error(v.error);return v}
+window.onunhandledrejection=x=>alert(x.reason.message)
+onbeforeunload=x=>{if(dirty){x.preventDefault();x.returnValue=true}}
+function leave(){return !dirty||confirm('放弃未保存的正文？')}
+async function render(book=s.book){let n=++epoch;const data=await api('state',{book});if(n!==epoch)return;s=data;dirty=false
+ $('notice').textContent=s.demo?'公开演示库 · 请勿输入私人稿件，数据仅供体验':'本地书库 · SQLite + Markdown（正文镜像可脱离插件直读）'
+ $('books').innerHTML=s.books.map(b=>`<option value="${e(b.id)}" ${b.id===s.book?'selected':''}>${e(b.title)}</option>`).join('')
+ $('tabs').innerHTML=['Studio 正文 '+s.chapters.length,'Review 审定 '+s.items.length,'Adopt 采纳 '+s.assets.length,'Versions 版本','↻ 刷新'].map((t,j)=>`<button class=${j===page?'active':'plain'} onclick='if(leave()){if(${j}<4)page=${j};render()}'>${t}</button>`).join('')
+ let v=$('view')
+ if(!s.book&&page!==2){v.textContent='请先新建作品，或进入 Adopt 采纳导入研究成果。';return}
+ if(page===2){v.innerHTML=`<footer><h2>Adopt · 研究成果 → 本书候选</h2><input id=upload type=file accept=.json></footer><input id=q placeholder='搜索机制或来源'>`+s.assets.map((a,j)=>`<article><small>${a.state==='active'?'可用':'待审核'} · ${e(a.source)}</small><h3>${e(a.rule)}</h3><details><summary>证据与适用条件</summary><p>${e(a.evidence)}\n前提：${a.need||'（无）'}\n风险：${a.risk||'（无）'}</p></details><button onclick='asset(${j})'>${a.state==='active'?'应用到当前作品':'审核通过'}</button></article>`).join('')+(s.assets.length?'':'（全局资产为空：先在对话里用 novel_asset 登记机制卡，或导入研究成果 JSON。）')
+  $('q').oninput=x=>document.querySelectorAll('article').forEach(a=>a.hidden=!a.textContent.includes(x.target.value))
+  $('upload').onchange=async x=>{await api('import',{data:JSON.parse(await x.target.files[0].text())});render()}
+  return}
+ if(page===1){v.innerHTML='<h2>Review · 作品知识阶梯（候选→规划→正式事实，拒绝≠删除）</h2>'+s.items.map((a,j)=>`<article><small>${labels[a.kind]} · v${a.rev} · ${e(a.rule)}</small><p>${e(a.body)}</p>${a.kind==='fact'?'':`<button onclick='step(${j},"${a.kind==='candidate'?'plan':'fact'}")'>${a.kind==='candidate'?'采纳为规划':'确认事实'}</button>`}${a.kind==='candidate'?` <button onclick='step(${j},"reject")'>拒绝</button>`:''}</article>`).join('')+(s.items.length?'':'请先从 Adopt 采纳创建候选。');return}
+ if(page===3){let row=s.chapters.find(c=>c.id===id)||s.chapters[0]
+  if(!row){v.textContent='还没有章节。先在 Studio 新建。';return}
+  let d=await api('load',{id:row.id});if(n!==epoch)return;doc=d
+  v.innerHTML=`<h2>Versions · ${e(row.title)} 的版本史（快照可载回编辑区）</h2><p><button onclick='page=0;render()'>回 Studio 编辑</button></p>`+(d.history.map((h,j)=>`<details><summary>${e(h.at)} UTC</summary><p>${e(h.value)}</p><button onclick='restoreVersion(${j})'>载入编辑区</button></details>`).join('')||'（暂无快照：每次保存与外部改动都会自动记一笔。）')
+  return}
+ let row=s.chapters.find(c=>c.id===id)||s.chapters[0]
+ v.innerHTML=`<section><aside><button onclick='chapter()'>＋ 新建章节</button>${s.chapters.map((c,j)=>`<button class=${row===c?'active':'plain'} onclick='if(leave()){id=s.chapters[${j}].id;render()}'>${e(c.title)} ${c.status==='clean'?'':'⚠'}</button>`).join('')}<h3>已确认事实</h3>${s.items.filter(a=>a.kind==='fact').map(a=>`<p>${e(a.body)}</p>`).join('')||'暂无'}</aside><article id=paper>请选择或创建章节</article></section>`
+ if(!row)return
+ id=row.id
+ if(row.status==='missing')return $('paper').textContent='文件缺失，请检查书库'
+ let d=await api('load',{id});if(n!==epoch)return;doc=d
+ $('paper').innerHTML=`<footer><b>${e(row.title)}</b> <button class=go id=save>保存正文</button></footer><small id=info>${row.status==='review'?'外部修改待复核，保存即接受':'已载入'}</small><textarea id=body>${e(d.text)}</textarea><details><summary>历史快照 · ${d.history.length}（完整版本史见 Versions）</summary>${d.history.slice(0,3).map((h,j)=>`<details><summary>${e(h.at)} UTC</summary><p>${e(h.value)}</p><button onclick='restoreVersion(${j})'>载入草稿</button></details>`).join('')}</details>`
+ $('body').oninput=()=>{dirty=true;$('info').textContent='未保存 · '+$('body').value.replace(/\s/g,'').length+' 字'}
+ $('save').onclick=async()=>{let text=$('body').value;await api('save',{id,text,base:d.base});if(epoch===n&&$('body').value===text)await render()}
+}
+function restoreVersion(j){if(leave()){page=0;$('body')&&($('body').value=doc.history[j].value);render().then(()=>{let t=$('body');if(t){t.value=doc.history[j].value;t.oninput()}})}}
+async function asset(j){let a=s.assets[j]
+ if(a.state==='pending'){if(!confirm('已核对证据，批准为全局资产？'))return;await api('approve',{id:a.id})}
+ else{if(!s.book)return alert('请先新建作品');let text=prompt('输入本书候选内容',a.rule);if(!text)return;await api('propose',{id:a.id,text});page=1}
+ render()}
+async function step(j,op){let {id,rev}=s.items[j];if(confirm('确认执行：'+(labels[op]||'拒绝')+'？')){await api(op,{id,rev});render()}}
+async function chapter(){if(!leave())return;let title=prompt('章节标题');if(title?.trim()){id=await api('new',{title});render()}}
+$('books').onchange=x=>{if(leave())render(x.target.value);else x.target.value=s.book}
+$('create').onclick=async()=>{if(!leave())return;let title=prompt('书名');if(title?.trim()){page=0;render(await api('create',{title}))}}
+render()
+</script></html>

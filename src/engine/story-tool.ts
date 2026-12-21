@@ -1,4 +1,4 @@
-// novel_story 工具的实现：一个入口，六个操作。只读写这本书的合同与账本。
+// novel_story 工具的实现：一个入口，八个操作。只读写这本书的合同与账本。
 import {Library} from './store.js'
 import {check,describe as sayC} from './story.js'
 import {state,describe as sayS,open} from './ledger.js'
@@ -45,6 +45,14 @@ export async function storyTool(root:string,book:string,op:string,data:string){
    return ['已记入账本，共 '+got.events.length+' 条（未确认的候选不能进这里）',sayS(got.state)].join('\n')
   }
   if(op==='report'){if(!c)throw Error('先存故事合同');return report(c,l.events(book),Number(parse().chapter||0))}
-  throw Error('op 只能是 contract.get / contract.save / state / brief / scene / event.append / report')
+  if(op==='outline'){
+   if(!c)throw Error('先存故事合同')
+   const ev=l.events(book),s=state(ev)
+   const chapters=[...new Set(ev.map((e:any)=>e.chapter))].sort((a,b)=>a-b)
+   return ['【全书底稿】'+(c.logline||'（未写）')+'｜承诺读者：'+(c.promise||'（未写）')+'｜卷变：'+(c.volume.change||'（未写）')+'→终局：'+(c.volume.endgame||'（未写）'),
+    '【卷节点】'+(c.volume.checkpoints.join('；')||'（未设）'),
+    '【章线】已结账：'+(chapters.map(n=>'第'+n+'章').join('、')||'（还没有）')+'；下一章该处理：'+(open(s).map(p=>nameOf(c,p.who)+'：'+p.text).join('；')||'（无挂着的期待）')].join('\n')
+  }
+  throw Error('op 只能是 contract.get / contract.save / state / brief / scene / event.append / report / outline')
  }finally{l.close()}
 }

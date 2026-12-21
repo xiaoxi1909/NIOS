@@ -13,8 +13,10 @@ import { fileURLToPath } from 'node:url'
 import { execEnv, loadPlugin } from './helpers.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const scan = (dir) => readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n')
-const all = scan(join(root, 'src')) + '\n' + scan(join(root, 'src', 'engine'))
+const scan = (dir) => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? [scan(join(dir, e.name))] : e.name.endsWith('.ts') ? [readFileSync(join(dir, e.name), 'utf8')] : []))
+  .join('\n')
+const all = scan(join(root, 'src'))
 
 const results = []
 function judge(id, title, verdict, evidence) {
@@ -29,11 +31,14 @@ console.log('== conformance · NIOS 现状基线 ==\n')
 {
   const hasFlow = /saveContract|brief\(/.test(all)
   const hasFiveQuestions = /五问|三场戏/.test(all)
+  const hasOnboarding = /六种开头|十八停笔|onboarding/i.test(all)
   judge('C1', '开书窄路（想法→第一章任务，作者确认≥2）',
-    hasFlow ? (hasFiveQuestions ? 'pass' : 'partial') : 'none',
-    hasFlow
-      ? `引擎任务包在（story contract.save + brief，硬缺口随合同自检）；${hasFiveQuestions ? '五问/三场戏在' : '五问底稿与三场戏亮灯缺失（D2a/D2b 补）'}`
-      : '无从想法到第一章的通路')
+    hasFlow && hasFiveQuestions && hasOnboarding ? 'pass' : hasFlow && hasFiveQuestions ? 'partial' : hasFlow ? 'partial' : 'none',
+    hasFlow && hasFiveQuestions && hasOnboarding
+      ? `漏斗+开局线在（novel_open 五问/六种开头十八停笔点 onboarding + novel_check 三场戏/就绪灯 + brief 第一章任务包，D2a/D2b）；「新手<30 分钟」是真实使用口径，待 D5 真人实测——工程链通≠教得会`
+      : hasFlow && hasFiveQuestions
+        ? `漏斗已在（novel_open 五问 + novel_check 三场戏/就绪灯，D2a）；缺六种开头 onboarding 与新手实测（D2b 升通过）`
+        : `引擎任务包在（story contract.save + brief）；五问/三场戏缺失（D2a/D2b 补）`)
 }
 
 // C2 候选与确认：AI 只产候选，作者确认升格（结构化候选态 + 唯一升格口）
@@ -108,12 +113,43 @@ console.log('== conformance · NIOS 现状基线 ==\n')
       : '存在非显式触发的产出路径')
 }
 
-// C7 开书前漏斗端到端：五阶段各有产出物与停止规则，模糊脑洞可走到就绪灯
+// C7 开书前漏斗端到端：行为探测——「模糊脑洞→就绪灯」经真实工具链跑到 ready
 {
   const hasFunnel = /机制卡|压力测试|就绪灯|五问/.test(all)
-  judge('C7', '开书前漏斗（对标→脑洞→金手指→结构→开局，端到端可达就绪灯）',
-    hasFunnel ? 'partial' : 'none',
-    hasFunnel ? '漏斗要素已有雏形，端到端用例待 D2a/D2b' : '漏斗未建（D2a/D2b 落地后以「模糊脑洞→就绪灯」端到端用例验收）')
+  let verdict = 'none'
+  let evidence = '漏斗未建'
+  if (hasFunnel) {
+    const plugin = await loadPlugin()
+    try {
+      const tool = (name) => plugin.tools.find((t) => t.name === name)
+      const { blankCard } = await import(new URL('../lib/funnel/stress.js', import.meta.url).href)
+      const card = blankCard('记分机制', '默认', '第三章当众读信会害死人')
+      const put = (dim, known, blank = '') => {
+        const d = card.dims.find((x) => x.dim === dim)
+        d.known = known
+        d.blank = blank
+      }
+      put('能力', '记得每个来口述的人的口气'); put('代价', '改一字守一年秘密'); put('失效', '当众念出时失效')
+      put('克制', '对手控纸价'); put('知情', '对手知道他会改字'); put('危机', '第三章当众读信会害死人'); put('成长', '', '上限刻意不定')
+      await tool('novel_asset').execute({ op: 'register', data: JSON.stringify({ card: { name: '记分机制', rule: '代笔不得改字', exception: '当众念出失效', choices: ['替死者兑现', '借死人反击'], gain: '拿到秘密', residue: '欠债', sellPoint: '一句话卖点' } }) }, execEnv())
+      const sr = JSON.parse(await tool('novel_stress').execute({ data: JSON.stringify(card) }, execEnv()))
+      const created = JSON.parse(await tool('novel_create').execute({ title: '记分漏斗之书' }, execEnv()))
+      process.env.NOVELOS_BOOK = created.book
+      await tool('novel_story').execute({ op: 'contract.save', data: JSON.stringify({ logline: 'x', promise: 'y', immediate: '第三章当众读信', desire: 'd', flaw: 'f', force: { name: '对手', goal: 'g', escalation: ['a'] }, rules: [{ id: 'r1', name: '代笔不得改字', limit: '照写', cost: '守秘', fail: '当众念出失效', pay: { name: '守秘', n: 1 } }, { id: 'r2', name: '遗书必被读到', limit: '终会被读到', cost: '折机会', fail: '烧尽失效', pay: { name: '机会', n: 1 } }], cast: [{ id: 'a', name: '沈砚', goal: 'g', means: 'm', limit: 'l', misbelief: 'm', opposes: ['b'] }, { id: 'b', name: '裴掌柜', goal: 'g2', means: 'm2', limit: 'l2', misbelief: 'm2', opposes: ['a'] }], volume: { change: 'c', checkpoints: ['第三章'], endgame: 'e' }, unknowns: ['u'], risks: ['r'], kill: ['三章无两难就停'] }) }, execEnv())
+      const fr = JSON.parse(await tool('novel_open').execute({ op: 'five', data: JSON.stringify({ must: 'm', choices: 'c', changed: 'x', hook: 'h', deliberate: 'd' }) }, execEnv()))
+      const rd = JSON.parse(await tool('novel_check').execute({ data: JSON.stringify({ card, five: { must: 'm', choices: 'c', changed: 'x', hook: 'h', deliberate: 'd' }, sellPoint: '一句话卖点' }) }, execEnv()))
+      verdict = rd.ready && sr.blocks === 0 && fr.blockers.length === 0 ? 'pass' : 'partial'
+      evidence = rd.ready
+        ? '端到端用例绿（行为探测）：机制卡登记→压力测试六问→合同→五问→三场戏推演→就绪灯亮；对标阶段（①）可选未纳入；D2b 补六种开头 onboarding'
+        : `端到端跑通但灯未亮：${JSON.stringify(rd.blockers)}`
+    } catch (error) {
+      verdict = 'partial'
+      evidence = `漏斗工具在，端到端探测出错：${(error && error.message) || error}`
+    } finally {
+      plugin.dispose()
+    }
+  }
+  judge('C7', '开书前漏斗（对标→脑洞→金手指→结构→开局，端到端可达就绪灯）', verdict, evidence)
 }
 
 const count = (v) => results.filter((r) => r.verdict === v).length
