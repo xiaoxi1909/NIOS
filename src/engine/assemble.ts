@@ -1,7 +1,7 @@
 // 四个装配器官（D6）：世界观 / 人物生长轨迹 / 按章上下文装配 / 涌现火花。
 // 全部是读装配（合同+账本 → 视图），不写入、不造新真值——世界观是账本的活状态，生长是事件背书的轨迹，
 // 上下文是按章主动装配，涌现是状态推出的下一撞（给选择不给答案）。
-import type { Contract } from './story.js'
+import type { Contract, Thread } from './story.js'
 import type { Event } from './ledger.js'
 import { state as fold, open } from './ledger.js'
 
@@ -76,6 +76,40 @@ export function chapterContext(c: Contract, events: Event[], facts: { body?: unk
 }
 
 export type Spark = { kind: string; tension: string; evidence: string; question: string }
+
+export type ThreadView = {
+  design: Thread
+  promises: { text: string; heat: number; open: boolean; born: number; last: number }[]
+  lastTick: number | null
+  status: '活跃' | '冷却' | '已收' | '还没起针'
+}
+
+/** 线账本：主线/支线/暗线/感情线的设计 vs 推进对照——断线=线的针脚掉了，这里看每条线的针脚。 */
+export function threadsView(c: Contract, events: Event[]) {
+  const s = fold(events)
+  const match = (t: Thread, text: string) => !!text && (text.includes(t.name) || t.name.includes(text) || (!!t.spine && text.includes(t.spine)))
+  const views: ThreadView[] = c.threads.map((t) => {
+    const ps = s.promises.filter((p) => match(t, p.text))
+    let lastTick: number | null = null
+    for (const e of events) {
+      for (const d of e.delta || []) {
+        if ((d.kind === 'promise' && match(t, d.text)) || (d.kind === 'close' && ps.some((p) => p.id === d.id))) lastTick = e.chapter
+        if (d.kind === 'push' && ps.some((p) => p.id === d.id)) lastTick = e.chapter
+      }
+    }
+    const anyOpen = ps.some((p) => !p.closed)
+    const status: ThreadView['status'] = !ps.length ? '还没起针' : anyOpen ? (s.promises.some((p) => !p.closed && match(t, p.text) && p.last < (events.length ? Math.max(...events.map((e) => e.chapter)) : 0) - 2) ? '冷却' : '活跃') : '已收'
+    return { design: t, promises: ps.map((p) => ({ text: p.text, heat: p.heat, open: !p.closed, born: p.born, last: p.last })), lastTick, status }
+  })
+  const claimed = new Set(views.flatMap((v) => v.promises.map((p) => p.text)))
+  const orphans = s.promises.filter((p) => !claimed.has(p.text)).map((p) => ({ text: p.text, who: p.who, heat: p.heat, open: !p.closed }))
+  return {
+    threads: views,
+    orphans,
+    note: '线的编织看这里：设计（合同 threads）vs 推进（账本承诺）。「冷却」=三章没动的线（该收该放要决定）；「还没起针」=设计了没开写；orphans 是没归线的期待。机械归线按名字/脊柱词匹配——归错了改承诺措辞或线名即可。',
+  }
+}
+
 
 /** 涌现火花：从状态推「现在谁和谁必然撞上」——候选清单，作者挑，不自动写剧情。 */
 export function sparks(c: Contract, events: Event[]) {
