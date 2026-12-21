@@ -21,9 +21,9 @@
 
 ## 工具
 
-**全局只读**：`novel_research`（证据定位）· `novel_validate`（依赖/禁用词检查）· `novel_opening`（开局方案对比）· `novel_search_assets`（机制检索）· `novel_stress`（金手指卡 12 维×压力测试六问）· `novel_open`（五问底稿 / 六种开头十八停笔点 onboarding / 停笔点走读 / 开局对比）
+**全局只读**：`novel_research`（证据定位）· `novel_validate`（依赖/禁用词；op=review 章末检查清单：四件套缺项/早揭示/开销/欠账）· `novel_opening`（开局方案对比）· `novel_search_assets`（机制检索）· `novel_stress`（金手指卡 12 维×压力测试六问）· `novel_open`（五问底稿 / 六种开头十八停笔点 onboarding / 停笔点走读 / 开局对比）
 
-**串行写读**：`novel_create`（建书并绑定会话）· `novel_story`（六操作：contract.get / contract.save / state / brief / scene / event.append / report）· `novel_draft`（草稿十操作：save / open / list / history / version / alternate / recall / verify / trialSave / trialRead）· `novel_confirm`（**唯一升格口**：事件确认或知识审定）· `novel_asset`（机制卡：登记 / 生产力检验 / 变异 / 组合）· `novel_check`（就绪灯：合同+压力测试+五问+三场戏推演+卖点诊断）· `novel_propose`（候选入队）· `novel_book_facts`（已确认事实）· `novel_context`（主题上下文）
+**串行写读**：`novel_create`（建书并绑定会话）· `novel_story`（八操作：contract.get / contract.save / state / brief / scene / event.append / report / outline 三层视图）· `novel_draft`（草稿十操作：save / open / list / history / version / alternate / recall / verify / trialSave / trialRead）· `novel_confirm`（**唯一升格口**：事件确认或知识审定）· `novel_asset`（机制卡：登记 / 生产力检验 / 变异 / 组合）· `novel_check`（就绪灯：合同+压力测试+五问+三场戏推演+卖点诊断）· `novel_propose`（候选入队）· `novel_book_facts`（已确认事实；op=honors 荣誉室=兑现记录）· `novel_context`（主题上下文）
 
 **命令**：`/novel-status [章号]`（盘点：账本状态、欠账点名、合同自检）· `/novel-settle 在场人物id`（本场可执行行动）
 

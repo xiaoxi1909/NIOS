@@ -2,7 +2,7 @@
 // 这里只做「必须处理什么」，不替作者写正文。
 import type {Contract} from './story.js'
 import {check} from './story.js'
-import {type State,type Event,type Expect,open,describe as say,append,state as fold} from './ledger.js'
+import {type State,type Event,type Expect,open,describe as say,append,event,state as fold} from './ledger.js'
 const who=(c:Contract,id:string)=>c.cast.find(p=>p.id===id)?.name||id
 const line=(c:Contract,p:{who:string;text:string})=>p.who&&!p.text.startsWith(who(c,p.who))?who(c,p.who)+'：'+p.text:p.text
 export type Brief={chapter:number;task:string;promise:string;payoff:string;mustHandle:string[];forbidden:string[];present:string[];why:string;blocked:string[];due:Expect[];stale:Expect[]};
@@ -22,7 +22,7 @@ export function nextFor(s:State,c?:Contract){return open(s).map(p=>c?line(c,p):(
 export function confirm(events:Event[],chapter:number,incoming:Event[]){
  if(!incoming.length)throw Error('没有要确认的事件')
  let out=events
- for(const e of incoming){if(e.chapter!==chapter)throw Error('事件章节与确认的章不一致');out=append(out,e)}
+ for(const e of incoming){if(e.chapter!==chapter)throw Error('事件章节与确认的章不一致');out=append(out,event(e))}
  return out
 }
 export function report(c:Contract,events:Event[],chapter:number){

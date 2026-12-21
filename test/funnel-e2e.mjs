@@ -164,7 +164,55 @@ try {
   assert.equal(ready2.ready, true)
   const brief1 = await tool('novel_story').execute({ op: 'brief', data: JSON.stringify({ chapter: 1, task: '第一章：他替一个死去的盐商写第一封信' }) }, execEnv())
   assert.ok(brief1.includes('第一章') && brief1.includes('盐商'), '第一章任务包到手：' + brief1.slice(0, 60))
-  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务（含反面用例）')
+  // ---------- D3 一章循环（走真实工具面）：草稿 → review → confirm → 下一章准备 ----------
+  const created3 = JSON.parse(await tool('novel_create').execute({ title: '连载' }, execEnv()))
+  process.env.NOVELOS_BOOK = created3.book
+  await tool('novel_story').execute({ op: 'contract.save', data: JSON.stringify(contract) }, execEnv())
+
+  // 草稿两态：正文是草稿，事实才进账
+  const { randomUUID } = await import('node:crypto')
+  const draftId = randomUUID()
+  const dsave = JSON.parse(await tool('novel_draft').execute({ op: 'save', data: JSON.stringify({ id: draftId, rev: 0, title: '第一章 代笔', text: '沈砚照口述写完盐商的信，改了一个字。裴掌柜看见了。' }) }, execEnv()))
+  assert.equal(dsave.id, draftId, '草稿已存')
+  assert.equal(dsave.rev, 1)
+  const dopen = JSON.parse(await tool('novel_draft').execute({ op: 'open', data: JSON.stringify({ id: draftId }) }, execEnv()))
+  assert.ok(dopen.title.includes('第一章') && dopen.text.includes('沈砚'), '草稿可读回（正文两态：草稿在库，事实才进账）')
+
+  // review：审待结账的候选事件（四件套/早揭示/开销/欠账）
+  const e1 = { chapter: 1, scene: 1, participants: ['沈砚'], pre: [], action: '替盐商写完第一封信', result: '信写成了，裴掌柜记下他的字', delta: [{ kind: 'res', name: '守秘', n: 2 }, { kind: 'promise', id: 'p1', who: '沈砚', text: '查清父亲为何卖书坊', heat: 3 }], consequences: ['裴掌柜盯上了他'], irreversible: false }
+  const e2 = { chapter: 1, scene: 2, participants: ['沈砚', '裴掌柜'], pre: [], action: '试探裴掌柜', result: '问出书坊换过一次契', delta: [{ kind: 'push', id: 'p1', state: '部分兑现', heat: 3 }], consequences: ['裴掌柜起了疑心'], irreversible: false }
+  const rv = JSON.parse(await tool('novel_validate').execute({ op: 'review', data: JSON.stringify({ chapter: 1, events: [e1, e2], declaredReveals: [] }) }, execEnv()))
+  assert.deepEqual(rv.four.missing, [], '四件套齐应无缺项：' + JSON.stringify(rv.four))
+  assert.ok(rv.debts && rv.suggestion, 'review 带欠账与建议')
+
+  // 反面①：四件套缺项必须被点名
+  const rvBad = JSON.parse(await tool('novel_validate').execute({ op: 'review', data: JSON.stringify({ chapter: 1, events: [{ chapter: 1, scene: 1, participants: [], pre: [], action: '发呆', result: '', delta: [], consequences: [], irreversible: false }] }) }, execEnv()))
+  assert.ok(rvBad.four.missing.length >= 3, '缺后果/新问题/障碍解决都要点名：' + JSON.stringify(rvBad.four))
+
+  // 反面②：早揭示撞未知清单必须警告
+  const rvEarly = JSON.parse(await tool('novel_validate').execute({ op: 'review', data: JSON.stringify({ chapter: 1, events: [e1, e2], declaredReveals: ['父亲为何卖书坊'] }) }, execEnv()))
+  assert.ok(rvEarly.earlyReveals.length > 0, '早揭示须点名')
+
+  // confirm：作者点头后唯一入账口（章号闸门）
+  const conf = JSON.parse(await tool('novel_confirm').execute({ data: JSON.stringify({ chapter: 1, events: [e1, e2] }) }, execEnv()))
+  assert.ok(String(conf.message).includes('已确认入账'), JSON.stringify(conf))
+
+  // 结账单 + 期待台账 + 下一章准备
+  const rep = await tool('novel_story').execute({ op: 'report', data: JSON.stringify({ chapter: 2 }) }, execEnv())
+  assert.ok(rep.includes('下一章必然要处理') && rep.includes('查清父亲为何卖书坊'), rep)
+  const st = await tool('novel_story').execute({ op: 'state', data: '' }, execEnv())
+  assert.ok(st.includes('查清父亲为何卖书坊'), st)
+  const outline = await tool('novel_story').execute({ op: 'outline', data: '' }, execEnv())
+  assert.ok(outline.includes('【全书底稿】') && outline.includes('【卷节点】') && outline.includes('【章线】'), 'outline 三层化视图')
+  const brief2 = await tool('novel_story').execute({ op: 'brief', data: JSON.stringify({ chapter: 2, task: '第二章：顺着换契查下去' }) }, execEnv())
+  assert.ok(brief2.includes('第二章') && brief2.includes('查清父亲为何卖书坊'), '下一章任务包带着该兑现的期待')
+
+  // 第二章兑一条 → 荣誉室有记录
+  const e3 = { chapter: 2, scene: 1, participants: ['沈砚'], pre: [], action: '查到换契的中人', result: '中人指认了卖坊的经手人', delta: [{ kind: 'close', id: 'p1', how: '查到经手人' }], consequences: ['新的对手浮出'], irreversible: false }
+  await tool('novel_confirm').execute({ data: JSON.stringify({ chapter: 2, events: [e3] }) }, execEnv())
+  const hon = JSON.parse(await tool('novel_book_facts').execute({ op: 'honors' }, execEnv()))
+  assert.ok(hon.closed.length === 1 && hon.closed[0].id === 'p1', '荣誉室记下兑现：' + JSON.stringify(hon.closed))
+  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务 + 一章循环（草稿→review→confirm→下一章准备→荣誉室，含反面用例）')
 } finally {
   plugin.dispose()
 }
