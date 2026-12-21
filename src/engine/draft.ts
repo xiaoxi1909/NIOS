@@ -3,7 +3,7 @@ import {lookup} from './crosscheck.js'
 import {Library} from './store.js'
 export function draft(root:string,book:string,request:any){
  const {op,id,rev,title,text,expected}=request??{}
- if(!['trialRead','trialSave','trialDelete','recall','verify','list','open','save','history','version','alternate'].includes(op))return [400,{}] as const
+ if(!['trialRead','trialSave','trialDelete','recall','verify','list','open','save','history','version','alternate','queue'].includes(op))return [400,{}] as const
  if(op!=='list'&&(typeof id!=='string'||!/^[-a-f0-9]{36}$/i.test(id)||expected!==book))return [409,{}] as const
  if((op==='save'||op==='alternate')&&(!Number.isSafeInteger(rev)||rev<0||typeof title!=='string'||!title.trim()||title.length>120||typeof text!=='string'||text.length>100000||!text.trim()||/[\0\uD800-\uDFFF]/u.test(text+title)))return [400,{}] as const
  if((op==='save'||op==='alternate')&&request.volume!==undefined&&(typeof request.volume!=='string'||request.volume.length>60||/[\0\r\n]/.test(request.volume)||!Number.isSafeInteger(request.position)||request.position<0||request.position>999999))return [400,{}] as const
@@ -26,6 +26,13 @@ export function draft(root:string,book:string,request:any){
  if(op==='open'){
  const row=db.prepare('SELECT d.id,title,text,rev,at,volume,position FROM chapter_drafts d LEFT JOIN draft_layout USING(id) WHERE book=? AND id=?').get(book,id)
  return row?[200,row] as const:[404,{}] as const
+ }
+ if(op==='queue'){
+  const cur=db.prepare('SELECT rev,title FROM chapter_drafts WHERE book=? AND id=?').get(book,id) as any
+  if(!cur)return [404,{}] as const
+  const where=`FROM history WHERE object=? AND action IN ('draft:save','draft:alternate') AND json_extract(value,'$.book')=?`
+  const rows=db.prepare(`SELECT seq,at,action,json_extract(value,'$.rev') rev,json_extract(value,'$.label') label,json_extract(value,'$.title') title ${where} ORDER BY seq DESC`).all(id,book) as any[]
+  return [200,{current:{rev:cur.rev,title:cur.title},items:rows.map(r=>({seq:r.seq,at:r.at,kind:r.action==='draft:alternate'?'alternate':'saved',rev:r.rev,label:r.label,title:r.title,current:r.action==='draft:save'&&r.rev===cur.rev}))}] as const
  }
  if(op==='history'||op==='version'){
   if(!db.prepare('SELECT 1 FROM chapter_drafts WHERE book=? AND id=?').get(book,id))return [404,{}] as const

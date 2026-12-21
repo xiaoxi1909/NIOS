@@ -21,9 +21,9 @@
 
 ## 工具
 
-**全局只读**：`novel_research`（证据定位）· `novel_validate`（依赖/禁用词；op=review 章末检查清单：四件套缺项/早揭示/开销/欠账）· `novel_opening`（开局方案对比）· `novel_search_assets`（机制检索）· `novel_stress`（金手指卡 12 维×压力测试六问）· `novel_open`（五问底稿 / 六种开头十八停笔点 onboarding / 停笔点走读 / 开局对比）
+**全局只读**：`novel_research`（证据定位）· `novel_validate`（依赖/禁用词；op=review 章末检查清单；op=impact 影响分析：改规则→列受影响事件/承诺/章节）· `novel_opening`（开局方案对比）· `novel_search_assets`（机制检索）· `novel_stress`（金手指卡 12 维×压力测试六问）· `novel_open`（五问底稿 / 六种开头十八停笔点 onboarding / 停笔点走读 / 开局对比）
 
-**串行写读**：`novel_create`（建书并绑定会话）· `novel_story`（八操作：contract.get / contract.save / state / brief / scene / event.append / report / outline 三层视图）· `novel_draft`（草稿十操作：save / open / list / history / version / alternate / recall / verify / trialSave / trialRead）· `novel_confirm`（**唯一升格口**：事件确认或知识审定）· `novel_asset`（机制卡：登记 / 生产力检验 / 变异 / 组合）· `novel_check`（就绪灯：合同+压力测试+五问+三场戏推演+卖点诊断）· `novel_propose`（候选入队）· `novel_book_facts`（已确认事实；op=honors 荣誉室=兑现记录）· `novel_context`（主题上下文）
+**串行写读**：`novel_create`（建书并绑定会话）· `novel_story`（八操作：contract.get / contract.save / state / brief / scene / event.append / report / outline 三层视图）· `novel_draft`（草稿十一操作：save / open / list / queue（rev 候选队列）/ history / version / alternate / recall / verify / trialSave / trialRead）· `novel_confirm`（**唯一升格口**：事件确认或知识审定）· `novel_asset`（机制卡：登记 / 生产力检验 / 变异 / 组合）· `novel_check`（就绪灯：合同+压力测试+五问+三场戏推演+卖点诊断）· `novel_propose`（候选入队）· `novel_book_facts`（已确认事实；op=honors 荣誉室=兑现记录）· `novel_context`（主题上下文）
 
 **命令**：`/novel-status [章号]`（盘点：账本状态、欠账点名、合同自检）· `/novel-settle 在场人物id`（本场可执行行动）
 
@@ -70,4 +70,4 @@ npm start            # 薄面板：http://127.0.0.1:4387（NOVELOS_HOME 指定�
 node test/host-test.mjs node_modules/@deepseek-ai/dsh/lib/bin.js   # 真机 DSH 装载验证（需 pnpm）
 ```
 
-当前记分（`docs/ROADMAP.md` 为准）：conformance **通过 7 · 部分 0 · 未支持 0**（七条全过；「新手 < 30 分钟拿到第一章任务」的真人实测是 D5 真实使用欠账——工程绿≠教得会）。剩余缺口：草稿影响分析（D4）、真人长跑（D5）——设计先行于代码，见 `docs/DESIGN.md`。
+当前记分（`docs/ROADMAP.md` 为准）：conformance **通过 7 · 部分 0 · 未支持 0**（七条全过；「新手 < 30 分钟拿到第一章任务」的真人实测是 D5 真实使用欠账——工程绿≠教得会）。工程件全齐（D0–D4、R1-1/2/3）；剩余缺口=**D5 真人长跑**（北极星三指标的真实使用实测）——设计先行于代码，见 `docs/DESIGN.md`。

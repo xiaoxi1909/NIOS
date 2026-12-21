@@ -212,7 +212,27 @@ try {
   await tool('novel_confirm').execute({ data: JSON.stringify({ chapter: 2, events: [e3] }) }, execEnv())
   const hon = JSON.parse(await tool('novel_book_facts').execute({ op: 'honors' }, execEnv()))
   assert.ok(hon.closed.length === 1 && hon.closed[0].id === 'p1', '荣誉室记下兑现：' + JSON.stringify(hon.closed))
-  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务 + 一章循环（草稿→review→confirm→下一章准备→荣誉室，含反面用例）')
+  // ---------- D4 影响分析 + rev 候选队列 ----------
+  // 正例：改 r1 的代价资源数量 → 用守秘结算的事件必须复核
+  const imp1 = JSON.parse(await tool('novel_validate').execute({ op: 'impact', data: JSON.stringify({ rule: { id: 'r1', pay: { name: '守秘', n: 3 } } }) }, execEnv()))
+  assert.ok(imp1.changes.some((c) => c.field === 'pay.n'), JSON.stringify(imp1.changes))
+  assert.ok(imp1.hits.some((h) => h.level === '必' && h.chapter === 1), '守秘结算的事件必须复核：' + JSON.stringify(imp1.hits))
+  assert.ok(imp1.chapters.includes(1) && imp1.note.includes('机械口径'))
+  // 反例：改一条账本没引用的规则 → 放心改
+  const imp2 = JSON.parse(await tool('novel_validate').execute({ op: 'impact', data: JSON.stringify({ rule: { id: 'r2', fail: '烧尽后彻底失效' } }) }, execEnv()))
+  assert.equal(imp2.hits.length, 0, JSON.stringify(imp2.hits))
+  assert.ok(imp2.suggestion.includes('放心改'))
+  // 反面：不给 rule/contract 必须拒
+  await assert.rejects(() => tool('novel_validate').execute({ op: 'impact', data: '{}' }, execEnv()), /rule|contract/)
+  // rev 候选队列：再存一版 + 一条备用写法 → queue 列候选
+  const saved2 = JSON.parse(await tool('novel_draft').execute({ op: 'save', data: JSON.stringify({ id: draftId, rev: 1, title: '第一章 代笔', text: '沈砚改了两个字，裴掌柜没说什么。' }) }, execEnv()))
+  assert.equal(saved2.rev, 2)
+  await tool('novel_draft').execute({ op: 'alternate', data: JSON.stringify({ id: draftId, rev: 2, title: '第一章 代笔', text: '另一版开头。', label: '冷开场' }) }, execEnv())
+  const queue = JSON.parse(await tool('novel_draft').execute({ op: 'queue', data: JSON.stringify({ id: draftId }) }, execEnv()))
+  assert.equal(queue.current.rev, 2)
+  assert.ok(queue.items.some((i) => i.kind === 'alternate' && i.label === '冷开场'), JSON.stringify(queue.items))
+  assert.ok(queue.items.some((i) => i.current), '当前版本有标记')
+  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务 + 一章循环（草稿→review→confirm→下一章准备→荣誉室）+ D4 影响分析/候选队列（含反面用例）')
 } finally {
   plugin.dispose()
 }
