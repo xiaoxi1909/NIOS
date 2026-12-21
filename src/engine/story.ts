@@ -4,10 +4,18 @@ export const format='novelos-contract-1'
 export type Pay={name:string;n:number}
 export type Rule={id:string;name:string;limit:string;cost:string;fail:string;pay?:Pay;irreversible?:boolean}
 export type Person={id:string;name:string;goal:string;means:string;limit:string;misbelief:string;opposes:string[]}
-export type Contract={format:string;rev:number;logline:string;promise:string;immediate:string;desire:string;flaw:string;force:{name:string;goal:string;escalation:string[]};rules:Rule[];cast:Person[];volume:{change:string;checkpoints:string[];endgame:string};unknowns:string[];risks:string[];kill:string[]}
+export type Thread={id:string;kind:string;name:string;spine:string;hook:string}
+export const THREAD_KINDS=['主线','支线','暗线','感情线'] as const
+export type Contract={format:string;rev:number;logline:string;promise:string;immediate:string;desire:string;flaw:string;force:{name:string;goal:string;escalation:string[]};rules:Rule[];cast:Person[];threads:Thread[];volume:{change:string;checkpoints:string[];endgame:string};unknowns:string[];risks:string[];kill:string[]}
 const text=(v:unknown)=>typeof v==='string'?v.trim():''
 const lines=(v:unknown)=>Array.isArray(v)?v.map(text).filter(Boolean):[]
-export function blank():Contract{return {format,rev:0,logline:'',promise:'',immediate:'',desire:'',flaw:'',force:{name:'',goal:'',escalation:[]},rules:[],cast:[],volume:{change:'',checkpoints:[],endgame:''},unknowns:[],risks:[],kill:[]}}
+export function blank():Contract{return {format,rev:0,logline:'',promise:'',immediate:'',desire:'',flaw:'',force:{name:'',goal:'',escalation:[]},rules:[],cast:[],threads:[],volume:{change:'',checkpoints:[],endgame:''},unknowns:[],risks:[],kill:[]}}
+export function thread(input:Partial<Thread>&{id:string}):Thread{
+ const t={id:text(input.id),kind:text(input.kind)||'主线',name:text(input.name),spine:text(input.spine),hook:text(input.hook)} as Thread
+ if(!t.id||!t.name)throw Error('线要有 id 和名字')
+ if(!(THREAD_KINDS as readonly string[]).includes(t.kind))throw Error('线的类型只能是 主线/支线/暗线/感情线')
+ return t
+}
 export function rule(input:Partial<Rule>&{id:string}):Rule{
  const r={id:text(input.id),name:text(input.name),limit:text(input.limit),cost:text(input.cost),fail:text(input.fail)} as Rule
  if(!r.id||!r.name)throw Error('规则要有 id 和名字')
@@ -28,6 +36,8 @@ export function normalize(obj:any):Contract{
  c.force={name:text(obj.force?.name),goal:text(obj.force?.goal),escalation:lines(obj.force?.escalation)}
  c.rules=(Array.isArray(obj.rules)?obj.rules:[]).map((r:any)=>rule(r))
  c.cast=(Array.isArray(obj.cast)?obj.cast:[]).map((p:any)=>person(p))
+ c.threads=(Array.isArray(obj.threads)?obj.threads:[]).map((t:any)=>thread(t))
+ if(new Set(c.threads.map(t=>t.id)).size!==c.threads.length)throw Error('线 id 重复')
  c.volume={change:text(obj.volume?.change),checkpoints:lines(obj.volume?.checkpoints),endgame:text(obj.volume?.endgame)}
  c.unknowns=lines(obj.unknowns);c.risks=lines(obj.risks);c.kill=lines(obj.kill)
  const ids=new Set(c.cast.map(p=>p.id));if(ids.size!==c.cast.length)throw Error('人物 id 重复')

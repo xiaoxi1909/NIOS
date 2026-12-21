@@ -232,7 +232,40 @@ try {
   assert.equal(queue.current.rev, 2)
   assert.ok(queue.items.some((i) => i.kind === 'alternate' && i.label === '冷开场'), JSON.stringify(queue.items))
   assert.ok(queue.items.some((i) => i.current), '当前版本有标记')
-  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务 + 一章循环（草稿→review→confirm→下一章准备→荣誉室）+ D4 影响分析/候选队列（含反面用例）')
+  // ---------- D6 四器官：世界观 / 人物生长轨迹 / 按章上下文装配 / 涌现火花 ----------
+  const wld = JSON.parse(await tool('novel_story').execute({ op: 'world', data: '' }, execEnv()))
+  assert.equal(wld.rules.length, 2, '世界观含两条规则')
+  assert.ok(wld.rules[0].pay && typeof wld.resources === 'object' && wld.note.includes('活的运转'), JSON.stringify(wld).slice(0, 120))
+  const castV = JSON.parse(await tool('novel_story').execute({ op: 'cast', data: '' }, execEnv()))
+  assert.equal(castV.cast.length, 2)
+  const shen = castV.cast.find((p) => p.id === 'a')
+  assert.ok(shen.misbelief.length > 0 && shen.growth.some((g) => g.kind === 'promise') && shen.growth.some((g) => g.kind === 'close'), '生长轨迹=事件背书：' + JSON.stringify(shen.growth))
+  const sp = JSON.parse(await tool('novel_story').execute({ op: 'sparks', data: '' }, execEnv()))
+  assert.ok(sp.sparks.length >= 1 && sp.sparks.some((x) => x.kind === '压力未升级'), JSON.stringify(sp.sparks))
+  assert.ok(sp.note.includes('给选择不给答案'))
+  const ctxPack = JSON.parse(await tool('novel_context').execute({ op: 'chapter', chapter: '2' }, execEnv()))
+  assert.equal(ctxPack.chapter, 2)
+  assert.ok(ctxPack.constraints.ruleLimits.length === 2 && ctxPack.cast.length === 2 && ctxPack.note.includes('视野'), JSON.stringify(ctxPack).slice(0, 120))
+  await assert.rejects(() => tool('novel_context').execute({ op: 'chapter' }, execEnv()), /第几章/)
+  await assert.rejects(() => tool('novel_context').execute({ op: 'nope', topic: 'x' }, execEnv()), /chapter/)
+  // ---------- D6 续：线账本（主线/支线）+ 卷纲七问 ----------
+  // 合同带线设计 → threads 视图对照推进
+  const contractWithThreads = { ...contract, threads: [{ id: 't1', kind: '主线', name: '赎回书坊', spine: '查清父亲为何卖书坊', hook: '父亲卖坊之谜' }] }
+  process.env.NOVELOS_BOOK = created3.book // 回到「连载」书：p1 在它的账本里
+  await tool('novel_story').execute({ op: 'contract.save', data: JSON.stringify(contractWithThreads) }, execEnv())
+  const tv = JSON.parse(await tool('novel_story').execute({ op: 'threads', data: '' }, execEnv()))
+  assert.equal(tv.threads.length, 1)
+  assert.equal(tv.threads[0].design.kind, '主线')
+  assert.ok(tv.threads[0].promises.some((p) => p.text.includes('父亲')), 'p1 按脊柱词归线：' + JSON.stringify(tv.threads[0]))
+  assert.ok(['活跃', '冷却', '已收', '还没起针'].includes(tv.threads[0].status))
+  // 卷纲七问：缺卷末变化必须拦
+  const vBad = JSON.parse(await tool('novel_open').execute({ op: 'volume', data: JSON.stringify({ volume: '卷一', change: '', mainAdvance: '查到经手人', closeThreads: '收裴掌柜敌意线', openThreads: '', climax: '沈砚×裴掌柜押地契', hooks: '3 打脸/7 揭秘/12 升级', withhold: '父亲卖坊只给一半答案' }) }, execEnv()))
+  assert.equal(vBad.ready, false)
+  assert.ok(vBad.blockers.some((b) => b.item.includes('卷末变化')), JSON.stringify(vBad.blockers))
+  const vGood = JSON.parse(await tool('novel_open').execute({ op: 'volume', data: JSON.stringify({ volume: '卷一', change: '沈砚从替人写信变成自己查案', mainAdvance: '查到卖坊经手人', closeThreads: '收『裴掌柜的敌意』线——当面摊牌一次', openThreads: '开『父亲的手稿』暗线', climax: '沈砚×裴掌柜：押上书坊地契 vs 押上档案', hooks: '3 打脸/7 揭秘/12 升级', withhold: '父亲为何卖坊只给一半答案' }) }, execEnv()))
+  assert.equal(vGood.ready, true, JSON.stringify(vGood.blockers))
+  assert.ok(vGood.teaching.length === 7, '七问带教学')
+  console.log('Funnel e2e OK: 漏斗 + 开局线 + 第一章任务 + 一章循环 + 影响分析 + 四器官 + 线账本/卷纲七问（含反面用例）')
 } finally {
   plugin.dispose()
 }
