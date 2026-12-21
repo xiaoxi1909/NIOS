@@ -112,6 +112,10 @@ export function readiness(input: {
 
   const { scenes, problems } = threeScenes(input.contract)
   for (const p of problems) blockers.push({ source: '三场戏', item: p, why: '三场戏推演不过——开局选择没有风险或没有升级', fix: '调规则代价/失效条件后重推' })
+  teaching.push(
+    '三场戏在验什么：成功场验「代价是真的」（成立必须付出）；失败场验「选择有风险」（不成立也有后果）；重复场验「机制不白嫖」（原样连用三次，第三次必须出变化）。',
+    `本次推演：${scenes.map((s) => s.scene + '→' + s.result).join('；')}`,
+  )
 
   const sp = sellPointCheck(input.sellPoint, input.card?.dims.filter((d) => d.known.trim()).length)
   for (const p of sp.problems) blockers.push({ source: '卖点', item: p, why: '包装层未过', fix: '补一句话卖点或深化机制新选择' })

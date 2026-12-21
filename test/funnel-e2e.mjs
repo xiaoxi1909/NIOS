@@ -134,7 +134,37 @@ try {
   const dark = JSON.parse(await tool('novel_check').execute({ data: '{}' }, execEnv()))
   assert.equal(dark.ready, false, '跳过金手指与五问必须不亮灯')
   assert.ok(dark.blockers.length >= 2 && dark.teaching.length > 0, JSON.stringify(dark.blockers))
-  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯（含反面用例）')
+
+  // D2b 开局线：六种开头十八停笔点 onboarding
+  const { OPENINGS, listOpenings, walkthrough } = await import('../lib/funnel/openings.js')
+  assert.equal(OPENINGS.length, 6, '六种开头')
+  for (const d of OPENINGS) {
+    assert.equal(d.stops.length, 3, d.name + ' 三个停笔点')
+    for (const s of d.stops) {
+      assert.ok(s.mechanism && s.order && s.question, d.name + ' 停笔点缺机制/信息顺序/读者问题标注')
+    }
+  }
+  const sus = listOpenings('悬疑')
+  assert.equal(sus.preference[0], '悬疑', '悬疑题材的结构倾向打头')
+  assert.ok(sus.demos.length === 6 && sus.examples.length > 0)
+  const demo = walkthrough('半张符')
+  assert.ok(demo && demo.stops[0].mechanism.includes('承诺'), '走读带教学标注')
+  assert.ok(demo.swap.includes('换'), '每个开头带「换一个条件」变量游戏入口')
+
+  // 新手链（D2b 出口的工程代理）：onboarding 走读 → 五问 → 就绪灯 → 第一章任务到手
+  const onb = JSON.parse(await tool('novel_open').execute({ op: 'onboarding', data: JSON.stringify({ genre: '默认' }) }, execEnv()))
+  assert.equal(onb.demos.length, 6)
+  const stops = JSON.parse(await tool('novel_open').execute({ op: 'stops', data: JSON.stringify({ name: onb.demos[0].name }) }, execEnv()))
+  assert.equal(stops.stops.length, 3)
+  const cmp = JSON.parse(await tool('novel_open').execute({ op: 'compare', data: JSON.stringify({ who: '沈砚', goal: '赎回书坊', action: '代写遗书', cost: '守秘', genre: '默认' }) }, execEnv()))
+  assert.ok(cmp.candidates && cmp.demos.length === 6)
+  const ready2 = JSON.parse(await tool('novel_check').execute({
+    data: JSON.stringify({ card: filled, five: { must: 'x', choices: 'x', changed: 'x', hook: 'x', deliberate: 'x' }, sellPoint: '替死人说真话的抄书吏' }),
+  }, execEnv()))
+  assert.equal(ready2.ready, true)
+  const brief1 = await tool('novel_story').execute({ op: 'brief', data: JSON.stringify({ chapter: 1, task: '第一章：他替一个死去的盐商写第一封信' }) }, execEnv())
+  assert.ok(brief1.includes('第一章') && brief1.includes('盐商'), '第一章任务包到手：' + brief1.slice(0, 60))
+  console.log('Funnel e2e OK: 模糊脑洞 → 就绪灯 + 开局线 onboarding → 第一章任务（含反面用例）')
 } finally {
   plugin.dispose()
 }

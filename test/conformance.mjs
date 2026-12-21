@@ -13,8 +13,10 @@ import { fileURLToPath } from 'node:url'
 import { execEnv, loadPlugin } from './helpers.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const scan = (dir) => readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n')
-const all = scan(join(root, 'src')) + '\n' + scan(join(root, 'src', 'engine'))
+const scan = (dir) => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? [scan(join(dir, e.name))] : e.name.endsWith('.ts') ? [readFileSync(join(dir, e.name), 'utf8')] : []))
+  .join('\n')
+const all = scan(join(root, 'src'))
 
 const results = []
 function judge(id, title, verdict, evidence) {
@@ -32,9 +34,11 @@ console.log('== conformance · NIOS 现状基线 ==\n')
   const hasOnboarding = /六种开头|十八停笔|onboarding/i.test(all)
   judge('C1', '开书窄路（想法→第一章任务，作者确认≥2）',
     hasFlow && hasFiveQuestions && hasOnboarding ? 'pass' : hasFlow && hasFiveQuestions ? 'partial' : hasFlow ? 'partial' : 'none',
-    hasFlow && hasFiveQuestions
-      ? `漏斗已在（novel_open 五问 + novel_check 三场戏/就绪灯，D2a）；缺六种开头 onboarding 与新手实测（D2b 升通过）`
-      : `引擎任务包在（story contract.save + brief）；五问/三场戏缺失（D2a/D2b 补）`)
+    hasFlow && hasFiveQuestions && hasOnboarding
+      ? `漏斗+开局线在（novel_open 五问/六种开头十八停笔点 onboarding + novel_check 三场戏/就绪灯 + brief 第一章任务包，D2a/D2b）；「新手<30 分钟」是真实使用口径，待 D5 真人实测——工程链通≠教得会`
+      : hasFlow && hasFiveQuestions
+        ? `漏斗已在（novel_open 五问 + novel_check 三场戏/就绪灯，D2a）；缺六种开头 onboarding 与新手实测（D2b 升通过）`
+        : `引擎任务包在（story contract.save + brief）；五问/三场戏缺失（D2a/D2b 补）`)
 }
 
 // C2 候选与确认：AI 只产候选，作者确认升格（结构化候选态 + 唯一升格口）
