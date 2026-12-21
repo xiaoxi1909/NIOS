@@ -52,9 +52,12 @@ npm install && npm run build && dsh --patch ./cordis.patch.yml
 
 ```
 src/engine/     故事引擎（合同/账本/结算/任务包/草稿/书库 + 工具注册 + 砍薄 web 路由）
+src/funnel/     开书前漏斗（题材路由/机制卡/金手指六问/五问/就绪灯/六种开头 onboarding）
 src/            插件接线（配置、命令、运行时）
+skills/         8 件方法论技能（shared 5 + serial 3，DSH skill-filesystem 装载）
+panel/          薄面板（单文件 desk.html + web.mjs：Studio/Review/Adopt/Versions）
 test/engine/    引擎测试（与 NovelOS-alpha68 快照逐字一致）
-test/           验收链：vitest 单测 · 引擎测试 · 宿主冒烟 · conformance 记分卡
+test/           验收链：vitest 单测 · 引擎测试 · 漏斗 e2e · 宿主冒烟 · 面板冒烟 · conformance 记分卡
 docs/           设计文档（DESIGN/CONSTITUTION/ROADMAP/ADR/REVIEW/AUDIT-R0）
 ```
 
@@ -62,7 +65,9 @@ docs/           设计文档（DESIGN/CONSTITUTION/ROADMAP/ADR/REVIEW/AUDIT-R0�
 
 ```bash
 npm ci
-npm run acceptance   # typecheck → 单测 → 引擎测试 → 宿主冒烟 → conformance
+npm run acceptance   # typecheck → 单测 → 引擎 → 漏斗 → 宿主 → 面板 → conformance
+npm start            # 薄面板：http://127.0.0.1:4387（NOVELOS_HOME 指定书库）
+node test/host-test.mjs node_modules/@deepseek-ai/dsh/lib/bin.js   # 真机 DSH 装载验证（需 pnpm）
 ```
 
-当前记分（`docs/ROADMAP.md` 为准）：conformance **通过 7 · 部分 0 · 未支持 0**（七条全过；「新手 < 30 分钟拿到第一章任务」的真人实测是 D5 真实使用欠账——工程绿≠教得会）。剩余缺口：连载循环工具面（D3）、草稿影响分析（D4）、真人长跑（D5）——设计先行于代码，见 `docs/DESIGN.md`。
+当前记分（`docs/ROADMAP.md` 为准）：conformance **通过 7 · 部分 0 · 未支持 0**（七条全过；「新手 < 30 分钟拿到第一章任务」的真人实测是 D5 真实使用欠账——工程绿≠教得会）。剩余缺口：草稿影响分析（D4）、真人长跑（D5）——设计先行于代码，见 `docs/DESIGN.md`。

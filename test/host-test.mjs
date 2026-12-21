@@ -100,10 +100,34 @@ try {
   plugin.dispose()
 }
 if (failures) {
-  // 真实宿主模式（可选）：传入 DSH CLI 路径时尝试装载。
-  const cli = process.argv[2]
-  if (cli) { console.log(`（真实宿主模式：${cli}）`); execSync(`node ${cli} --version`, { stdio: 'inherit' }) }
   process.exit(1)
 } else {
-  console.log('（跳过真实宿主模式：传入 DSH CLI 路径可启用，如 node test/host-test.mjs /path/to/dsh）')
+  // 真实宿主模式（可选）：传入 DSH CLI 路径（如 node_modules/@deepseek-ai/dsh/lib/bin.js）做真装载验证。
+  const cli = process.argv[2]
+  if (cli) {
+    console.log(`（真实宿主模式：${cli}）`)
+    execSync(`node ${cli} --version`, { stdio: 'inherit' })
+    const { mkdtempSync, rmSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join, dirname } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const repo = dirname(dirname(fileURLToPath(import.meta.url)))
+    const home = mkdtempSync(join(tmpdir(), 'nios-dsh-'))
+    const env = { ...process.env, DSH_HOME: home }
+    try {
+      execSync(`node ${cli} plugin --profile tui add ${repo}`, { env, stdio: 'inherit', timeout: 600000 })
+      try { execSync('pnpm approve --all', { cwd: join(home, 'profiles', 'tui'), env, stdio: 'pipe', timeout: 300000 }) } catch { /* pnpm 版本可能无 approve 流程 */ }
+      const dump = execSync(`node ${cli} --profile tui --dump-config`, { env, timeout: 300000 }).toString()
+      ok('真实装载：dsh-plugin-nios 进组合配置树', dump.includes('dsh-plugin-nios'))
+      ok('真实装载：preset-nios-study（墨枢·开书研究）挂载', dump.includes('preset-nios-study'))
+      ok('真实装载：preset-nios-serial（墨枢·连载协作）挂载', dump.includes('preset-nios-serial'))
+      ok('真实装载：skills/{shared,serial} 目录挂载', dump.includes('skills/shared') && dump.includes('skills/serial'))
+      console.log(failures ? `真实宿主 ${failures} 项失败` : '真实宿主装载通过。')
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+    if (failures) process.exit(1)
+  } else {
+    console.log('（跳过真实宿主模式：传入 DSH CLI 路径可启用，如 node test/host-test.mjs node_modules/@deepseek-ai/dsh/lib/bin.js）')
+  }
 }
