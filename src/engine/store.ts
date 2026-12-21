@@ -58,6 +58,7 @@ export class Library {
  saveContract(book:string,obj:any){
   const c=normalize({...obj,rev:0});const v=check(c);const rev=(this.db.prepare('SELECT rev FROM story_contract WHERE book=?').get(book) as any)?.rev??0
   this.tx(()=>{this.db.prepare('INSERT INTO story_contract(book,body,rev) VALUES(?,?,?) ON CONFLICT(book) DO UPDATE SET body=excluded.body,rev=excluded.rev').run(book,JSON.stringify({...c,rev:rev+1}),rev+1);this.log(book,'contract:save',String(rev+1))})
+  this.mirrorBook(book)
   return {contract:this.contract(book),blockers:v.blockers,warnings:v.warnings}
  }
  events(book:string):Event[]{return (this.db.prepare('SELECT body FROM story_event WHERE book=? ORDER BY seq').all(book) as any[]).map(r=>JSON.parse(r.body))}
@@ -65,6 +66,7 @@ export class Library {
   if(!Array.isArray(list)||!list.length)throw Error('没有要确认的事件')
   let out=this.events(book)
   this.tx(()=>{for(const raw of list){const e=event(raw);out=append(out,e);this.db.prepare('INSERT INTO story_event(id,book,seq,body) VALUES(?,?,?,?)').run(e.id,book,out.length,JSON.stringify(e));this.log(e.id,'event:append',book)}})
+  this.mirrorBook(book)
   return {events:out,state:fold(out)}
  }
  // 正文落盘：库只做索引，正文必须有可脱离插件阅读的副本。
@@ -83,6 +85,16 @@ export class Library {
   const root=resolve(this.root,'正文')
   if(prev&&resolve(prev)!==full&&resolve(prev).startsWith(root+sep))try{rmSync(prev,{force:true})}catch{}
   return full
+ }
+ // 卸载可读：合同/账本/知识随时有纯文本镜像，删掉插件也能读完整个故事的状态。
+ mirrorBook(book:string){
+  const dir=resolve(this.root,'账本');mkdirSync(dir,{recursive:true})
+  const facts=(kind:string)=>this.list(book,kind)
+  const payload={book,title:(this.db.prepare('SELECT title FROM books WHERE id=?').get(book) as any)?.title||book,
+   contract:this.contract(book),events:this.events(book),
+   knowledge:{fact:facts('fact'),plan:facts('plan'),candidate:facts('candidate')}}
+  writeFileSync(resolve(dir,book+'.json'),JSON.stringify(payload,null,1)+'\n')
+  return resolve(dir,book+'.json')
  }
  // 库里有的正文，一个都不能只在库里：缺文件就按库重建。
  rebuildDrafts(book?:string){

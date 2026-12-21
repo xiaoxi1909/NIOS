@@ -74,6 +74,6 @@ src/client/ 49 组件 + entry.js + client.js（518KB 编译产物）+ desk.html 
 | 批 | 内容 | 出口 | 状态 |
 |---|---|---|---|
 | R1-1 引擎 | story/ledger/sim/pipeline/store/story-tool + engine-e2e/sim/ledger/pipeline/story 测试 | engine-e2e 三章闭环绿 + confirm 拒收（=D1 出口） | ✅ **已完成（2026-12-21）**：`src/engine/` 15 件（含 draft/fork-store/crosscheck/identity/continuity/actor/core/context/chapter 依赖链）+ `test/engine/` 原样 8 件；验收链新增 `npm run test:engine`（6 件 manifest 全绿 = story/ledger/sim/pipeline/story-tool/engine-e2e）；**挂账 2 件（draft/library）见 R1-2 入口** |
-| R1-2 宿主桥 | index/bridge/serial/configure/bindings/modes.patch.yml + host-test/registry-test/skills-test | 假宿主冒烟绿；真机 dsh CLI 待 | **入口条件（防遗忘）**：①接入挂账测试 draft.test.mjs/library.test.mjs ②bridge/serial 砍薄重写（cast/decision/space/returns 面板路由按 §5 裁决不带入）③工具面重接引擎（六对象），旧九件流水线（novel_create/…/status）退役 ④demo JSON store 下线 |
-| R1-3 技能与薄面板 | skills/ 8 件 + Studio/Review/Adopt/Versions 语义薄面板 | conformance C1/C2/C7 记分升级 | ⬜ |
+| R1-2 宿主桥 | index/bridge/serial/configure/bindings/modes.patch.yml + host-test/registry-test/skills-test | 假宿主冒烟绿；真机 dsh CLI 待 | ✅ **已完成（2026-12-21）**：①挂账两测收编（draft/library 逐字绿，引擎测试 8/8）②bridge 砍薄只剩草稿路由（owner/guest+会话映射+650KB 限），panel 路由不带入 ③11 工具面接引擎（4 全局读+7 串行写读；`novel_confirm` 唯一升格口=事件章号闸门+知识阶梯；story-tool event.append 补章号闸门；novel_trial_return 回传单归 D 系列试写工作台重写）④旧九件流水线+JSON demo store+prompts/llm 退役 ⑤C5 补卸载可读保命件（mirrorBook 账本镜像+rebuildDrafts）。conformance **5·1·1**（C2/C3/C4/C5/C6 升通过）。真机 dsh CLI 联调与 skills/薄面板在 R1-3 |
+| R1-3 技能与薄面板 | skills/ 8 件 + Studio/Review/Adopt/Versions 语义薄面板 | conformance C1/C2/C7 记分升级 | ⬜（含真机 dsh CLI 联调、Preset 子插件拆分落位、novel_trial_return 重写评估） |
 | 砍 | 45 面板全集、desk.html/web.mjs 独立服务 | 留档 `_novelos/` 参考 | ⬜ |

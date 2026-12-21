@@ -1,6 +1,6 @@
 /**
- * D0 测试骨架共享加载器：以「假宿主」装载 NIOS 插件并收集注册面。
- * 真实 DSH 宿主的联调见 test/host-test.mjs 的真实宿主模式（D0 出口验收）。
+ * 测试骨架共享加载器：以「假宿主」装载 NIOS 插件并收集注册面。
+ * 真实 DSH 宿主的联调见 test/host-test.mjs 的真实宿主模式。
  */
 import { execSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -19,21 +19,7 @@ export function ensureBuilt() {
 
 /** 测试用配置（与 src/config.ts 默认值保持一致，rootDir 指向临时书库）。 */
 export function testConfig(overrides = {}) {
-  return {
-    rootDir: 'novels',
-    provider: '',
-    model: '',
-    temperature: 0.9,
-    outlineMaxTokens: 8192,
-    planMaxTokens: 2048,
-    chapterMaxTokens: 8192,
-    reviseMaxTokens: 8192,
-    reviewMaxTokens: 2048,
-    sheetMaxTokens: 1024,
-    maxPromptChars: 60000,
-    styleGuide: '测试文风',
-    ...overrides,
-  }
+  return { rootDir: 'novels', ...overrides }
 }
 
 /** 假 Cordis 上下文：只提供 NIOS 用到的注册面。 */
@@ -52,7 +38,7 @@ export function fakeContext() {
 
 /**
  * 装载插件：在临时目录里 apply(ctx, config)，返回收集到的工具/命令。
- * 调用方用完请自行 rmSync(tmp)。
+ * 每次装载清掉 NOVELOS_* 绑定，保证测试之间不串书。调用方用完请自行 rmSync(tmp)。
  */
 export async function loadPlugin(overrides = {}) {
   ensureBuilt()
@@ -60,6 +46,9 @@ export async function loadPlugin(overrides = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'nios-host-'))
   const prevCwd = process.cwd()
   process.chdir(tmp)
+  delete process.env.NOVELOS_HOME
+  delete process.env.NOVELOS_BOOK
+  delete process.env.NOVELOS_SESSIONS
   const ctx = fakeContext()
   const config = testConfig(overrides)
   mod.apply(ctx, config)
@@ -71,6 +60,9 @@ export async function loadPlugin(overrides = {}) {
     module: mod,
     dispose() {
       process.chdir(prevCwd)
+      delete process.env.NOVELOS_HOME
+      delete process.env.NOVELOS_BOOK
+      delete process.env.NOVELOS_SESSIONS
       rmSync(tmp, { recursive: true, force: true })
     },
   }
@@ -90,7 +82,7 @@ export function fillArgs(parameters = {}) {
   return args
 }
 
-/** 工具执行环境（无 agent → 走 process.cwd() 书库）。 */
+/** 工具执行环境。 */
 export function execEnv() {
   return { signal: new AbortController().signal }
 }

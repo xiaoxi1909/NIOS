@@ -2,7 +2,7 @@
 import {Library} from './store.js'
 import {check,describe as sayC} from './story.js'
 import {state,describe as sayS,open} from './ledger.js'
-import {brief,report} from './pipeline.js'
+import {brief,report,confirm} from './pipeline.js'
 import {settle,options,describe as sayB} from './sim.js'
 const nameOf=(c:any,id:string)=>c?.cast.find((p:any)=>p.id===id)?.name||id
 export async function storyTool(root:string,book:string,op:string,data:string){
@@ -38,7 +38,10 @@ export async function storyTool(root:string,book:string,op:string,data:string){
    return intents.map((i:any)=>sayB(settle(c,s,i,present||[]))).join('\n---\n')
   }
   if(op==='event.append'){
-   const list=parse();const got=l.appendEvents(book,Array.isArray(list)?list:[list])
+   const list=parse();const incoming=Array.isArray(list)?list:[list]
+   const chapter=(incoming[0] as any)?.chapter
+   confirm(l.events(book),Number(chapter),incoming as any)// 唯一升格口的闸门：章号校验，一次结账一章
+   const got=l.appendEvents(book,incoming)
    return ['已记入账本，共 '+got.events.length+' 条（未确认的候选不能进这里）',sayS(got.state)].join('\n')
   }
   if(op==='report'){if(!c)throw Error('先存故事合同');return report(c,l.events(book),Number(parse().chapter||0))}
