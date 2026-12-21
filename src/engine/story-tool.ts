@@ -53,6 +53,13 @@ export async function storyTool(root:string,book:string,op:string,data:string){
     '【卷节点】'+(c.volume.checkpoints.join('；')||'（未设）'),
     '【章线】已结账：'+(chapters.map(n=>'第'+n+'章').join('、')||'（还没有）')+'；下一章该处理：'+(open(s).map(p=>nameOf(c,p.who)+'：'+p.text).join('；')||'（无挂着的期待）')].join('\n')
   }
-  throw Error('op 只能是 contract.get / contract.save / state / brief / scene / event.append / report / outline')
+  if(op==='world'||op==='cast'||op==='sparks'){
+   if(!c)throw Error('先存故事合同')
+   const ev=l.events(book)
+   if(op==='world'){const {world}=await import('./assemble.js');return JSON.stringify(world(c,ev))}
+   if(op==='cast'){const {cast}=await import('./assemble.js');return JSON.stringify(cast(c,ev))}
+   const {sparks}=await import('./assemble.js');return JSON.stringify(sparks(c,ev))
+  }
+  throw Error('op 只能是 contract.get / contract.save / state / brief / scene / event.append / report / outline / world / cast / sparks')
  }finally{l.close()}
 }
