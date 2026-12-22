@@ -277,7 +277,22 @@ try {
   assert.ok(hookBad.blockers.some((b) => b.fix.includes('回应前')) && hookBad.blockers.some((b) => b.why.includes('欠条')), JSON.stringify(hookBad.blockers))
   const hookGood = JSON.parse(await tool('novel_open').execute({ op: 'hook', data: JSON.stringify({ beat: '一把钥匙从门缝里推了出来', hookType: '悬念', breakAt: '回应前', nextPayoff: '下一章给钥匙是谁推的一半答案' }) }, execEnv()))
   assert.equal(hookGood.ready, true, JSON.stringify(hookGood.blockers))
-  console.log('Funnel e2e OK: 漏斗 + 开局线 + 一章循环 + 影响分析 + 四器官 + 线账本/卷纲七问 + 行动四问/钩子自检（含反面用例）')
+  // ---------- D7 收口：关系九步 + 配角四档 + 关系账本视图 ----------
+  const bondBad = JSON.parse(await tool('novel_open').execute({ op: 'bond', data: JSON.stringify({ from: '沈砚', to: '沈砚', step: '撒糖', basis: '', push: '' }) }, execEnv()))
+  assert.equal(bondBad.ready, false)
+  assert.ok(bondBad.blockers.some((b) => b.item.includes('同一个')) && bondBad.teaching.length === 4, JSON.stringify(bondBad.blockers))
+  const bondGood = JSON.parse(await tool('novel_open').execute({ op: 'bond', data: JSON.stringify({ from: '沈砚', to: '裴掌柜', step: '提出请求', basis: '第二章沈砚试探换契之事', push: '推到作出承诺：裴掌柜答应替他查档' }) }, execEnv()))
+  assert.equal(bondGood.ready, true, JSON.stringify(bondGood.blockers))
+  const roleBad = JSON.parse(await tool('novel_open').execute({ op: 'role', data: JSON.stringify({ name: '老许', level: '打酱油', job: '', knows: '' }) }, execEnv()))
+  assert.equal(roleBad.ready, false)
+  assert.ok(roleBad.blockers.some((b) => b.why.includes('工具人')), JSON.stringify(roleBad.blockers))
+  const roleGood = JSON.parse(await tool('novel_open').execute({ op: 'role', data: JSON.stringify({ name: '老许', level: '关键证人', job: '每晚替亡女抄一卷经', knows: '亲见粮仓封条被换过', guess: '疑心县令涉案' }) }, execEnv()))
+  assert.equal(roleGood.ready, true, JSON.stringify(roleGood.blockers))
+  // 关系账本视图（读装配）：「连载」书 e2 有沈砚×裴掌柜同场
+  const bv = JSON.parse(await tool('novel_story').execute({ op: 'bonds', data: '' }, execEnv()))
+  assert.ok(bv.pairs.length >= 1 && bv.pairs[0].scenes >= 1 && bv.pairs[0].question.includes('九步'), JSON.stringify(bv.pairs))
+  assert.ok(bv.note.includes('撒糖'))
+  console.log('Funnel e2e OK: 全链（漏斗/开局线/一章循环/影响分析/四器官/线账本/卷纲/行动/钩子/关系九步/配角四档，含反面用例）')
 } finally {
   plugin.dispose()
 }

@@ -77,6 +77,45 @@ export function chapterContext(c: Contract, events: Event[], facts: { body?: unk
 
 export type Spark = { kind: string; tension: string; evidence: string; question: string }
 
+export type PairView = {
+  a: string; b: string
+  relAB: number; relBA: number
+  scenes: number; lastScene: number | null
+  shared: { chapter: number; action: string }[]
+  question: string
+}
+
+/** 关系账本（读装配）：每对同场过的人物——同场史 + 双向关系值 + 共同经历；九步定位是作者的判断，这里给事实。 */
+export function bondsView(c: Contract, events: Event[]) {
+  const s = fold(events)
+  const nameOf = (id: string) => c.cast.find((p) => p.id === id || p.name === id)?.name ?? id
+  const seen = new Map<string, PairView>()
+  const key = (a: string, b: string) => [a, b].sort().join('↔')
+  for (const e of events) {
+    const ps = [...new Set(e.participants ?? [])]
+    for (let i = 0; i < ps.length; i++) {
+      for (let j = i + 1; j < ps.length; j++) {
+        const k = key(ps[i]!, ps[j]!)
+        const v = seen.get(k) ?? { a: nameOf(ps[i]!), b: nameOf(ps[j]!), relAB: 0, relBA: 0, scenes: 0, lastScene: null, shared: [], question: '' }
+        v.scenes++; v.lastScene = e.chapter
+        v.shared.push({ chapter: e.chapter, action: e.action })
+        seen.set(k, v)
+      }
+    }
+  }
+  for (const v of seen.values()) {
+    const idA = c.cast.find((p) => p.name === v.a)?.id ?? v.a
+    const idB = c.cast.find((p) => p.name === v.b)?.id ?? v.b
+    v.relAB = s.relations[idA + '→' + idB] ?? s.relations[v.a + '→' + v.b] ?? 0
+    v.relBA = s.relations[idB + '→' + idA] ?? s.relations[v.b + '→' + v.a] ?? 0
+    v.question = `用九步定位：${v.a} 与 ${v.b} 现在到哪一步（往来/请求/承诺/履行/已做/收到/拒绝/解除/重新理解）？下一场往哪推？`
+  }
+  return {
+    pairs: [...seen.values()],
+    note: '关系事实清单（同场史/双向关系值/共同经历）；九步定位是作者的判断——步序从事件长出，跳步的升温是撒糖。没同场过的人物对不列（合同 opposes 未兑现的看 novel_story sparks）。',
+  }
+}
+
 export type ThreadView = {
   design: Thread
   promises: { text: string; heat: number; open: boolean; born: number; last: number }[]
